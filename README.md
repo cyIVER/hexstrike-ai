@@ -40,6 +40,12 @@ Other routes return 403 for authenticated clients, including shell execution
 and file mutation. The tool handlers remain in the source. This branch is
 under review for local use and has no production job runner approval.
 
+The file and environment storage roots must be actual directories owned by
+the service user with mode `0700`. An existing shared, foreign-owned, or
+symlinked root causes startup to fail. Inspect the existing directory and its
+contents before migrating it; the server does not take ownership of it.
+
+
 ---
 
 <div align="center">
