@@ -22,6 +22,57 @@
 
 </div>
 
+## Local access on the hardening branch
+
+Each client authenticates with its own random bearer secret, supplied to the
+server at startup as `HEXSTRIKE_OPENCODE_TOKEN` or `HEXSTRIKE_ARTEX_TOKEN`.
+Use separate random hexadecimal values of at least 32 characters. Restart to
+apply credential or role changes. An unset token disables that identity.
+
+| Operator-assigned role | Granted requests |
+| --- | --- |
+| `client` (default) | `GET /local/identity` |
+| `reviewer` | `GET /local/identity` and `POST /local/review/scan` on the dedicated review service |
+| `monitor` | `GET /local/identity` and `GET /api/cache/stats` |
+
+Assign roles independently with `HEXSTRIKE_OPENCODE_ROLE` and
+`HEXSTRIKE_ARTEX_ROLE`. Cache statistics cover activity across the service.
+Other routes return 403 for authenticated clients, including shell execution
+and file mutation. The tool handlers remain in the source. This branch is
+under review for local use and has no production job runner approval.
+
+The file and environment storage roots must be actual directories owned by
+the service user with mode `0700`. An existing shared, foreign-owned, or
+symlinked root causes startup to fail. Inspect the existing directory and its
+contents before migrating it; the server does not take ownership of it.
+The hardened file manager targets Linux and Python 3.11+. It resolves relative
+file names beneath the private root, replaces regular files atomically, and
+refuses to follow symbolic links. Run services with different trust levels
+under separate OS identities; role checks do not isolate same-user processes.
+
+
+### Defensive source review
+
+`review_service.py` serves a bounded, read-only checkout scan on loopback port
+8891. It runs separately from the upstream server and requires Flask and
+Waitress from `requirements-review.lock`. Select the checkout at startup using
+`HEXSTRIKE_REVIEW_CHECKOUT` (an absolute directory), configure a client token
+and give that client the `reviewer` role. On the workstation the service sees
+the selected checkout through a read-only mount.
+
+OpenCode and ARTEX can launch `review_mcp.py` as a stdio MCP server. Give
+each adapter its own owner-only credential file via `HEXSTRIKE_REVIEW_TOKEN_FILE`.
+Its only tool, `scan_checkout`, takes no arguments. The result contains the
+relative file, line, and rule for merge conflict markers and PEM private-key
+headers. It never returns matched lines. A header match warrants inspection
+and may be an intentional fixture. Check `skipped` and `truncated` before
+drawing conclusions from an empty findings list.
+
+The purple-team regression test in `tests/test_review_workflow.py` places
+two inert markers in a disposable checkout, scans through MCP, removes
+the markers, and verifies that a repeat scan clears both findings.
+Run the suite with `python -m unittest discover -s tests`.
+
 ---
 
 <div align="center">
