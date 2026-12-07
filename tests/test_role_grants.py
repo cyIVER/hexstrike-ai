@@ -18,7 +18,7 @@ class RoleGrantTest(unittest.TestCase):
                 }, clear=True):
                     install_local_access(app)
                 app.add_url_rule("/api/cache/stats", "cache_stats", lambda: {"size": 0})
-                app.add_url_rule("/api/cache/clear", "cache_clear", lambda: "cleared", methods=["POST"])
+                app.add_url_rule("/api/cache/clear", "clear_cache", lambda: "cleared", methods=["POST"])
                 client = app.test_client()
                 headers = {"Authorization": "Bearer " + "a" * 32}
                 self.assertEqual(client.get("/api/cache/stats", headers=headers).json, {"size": 0})
