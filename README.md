@@ -44,6 +44,10 @@ The file and environment storage roots must be actual directories owned by
 the service user with mode `0700`. An existing shared, foreign-owned, or
 symlinked root causes startup to fail. Inspect the existing directory and its
 contents before migrating it; the server does not take ownership of it.
+The hardened file manager targets Linux and Python 3.11+. It resolves relative
+file names beneath the private root, replaces regular files atomically, and
+refuses to follow symbolic links. Run services with different trust levels
+under separate OS identities; role checks do not isolate same-user processes.
 
 
 ---
