@@ -31,6 +31,10 @@ def install_local_access(app):
     if any(not token.isascii() or not token.isalnum() or len(token) < 32 for token in configured):
         raise ValueError("Use a random hexadecimal token of at least 32 characters per client")
 
+    # Child processes should not inherit credentials for either API client.
+    for role in tokens:
+        os.environ.pop(f"HEXSTRIKE_{role.upper()}_TOKEN", None)
+
     @app.before_request
     def authorize():
         scheme, _, token = request.headers.get("Authorization", "").partition(" ")

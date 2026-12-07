@@ -1,4 +1,6 @@
 import os
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -57,6 +59,19 @@ class LocalAccessTest(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             install_local_access(app)
         self.assertEqual(app.test_client().get("/local/identity").status_code, 401)
+
+    def test_authentication_tokens_are_not_inherited_by_children(self):
+        tokens = {"opencode": "a" * 32, "artex": "b" * 32}
+        env = {f"HEXSTRIKE_{role.upper()}_TOKEN": token for role, token in tokens.items()}
+        with patch.dict(os.environ, env, clear=True):
+            app = Flask(__name__)
+            install_local_access(app)
+            check = "import os, sys; sys.exit(int(any(k in os.environ for k in sys.argv[1:])))"
+            subprocess.run([sys.executable, "-I", "-c", check, *env], check=True)
+            for role, token in tokens.items():
+                response = app.test_client().get("/local/identity",
+                                                 headers={"Authorization": "Bearer " + token})
+                self.assertEqual(response.json, {"client": role})
 
     def test_distinct_credentials(self):
         with patch.dict(os.environ, {"HEXSTRIKE_OPENCODE_TOKEN":"a"*32, "HEXSTRIKE_ARTEX_TOKEN":"a"*32}):

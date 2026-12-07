@@ -17,4 +17,4 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/access-tests"
           "$RUNNER_TEMP/access-tests/bin/pip" install --only-binary=:all: --require-hashes -r tests/requirements.lock
       - name: Run access-control tests
-        run: '"$RUNNER_TEMP/access-tests/bin/python" -m unittest discover -s tests -p test_local_access.py -v'
+        run: '"$RUNNER_TEMP/access-tests/bin/python" -m unittest discover -s tests -v'
