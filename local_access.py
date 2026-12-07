@@ -23,6 +23,7 @@ def run_local_listener(app, host, port):
 # The role is selected by the service operator, never by a request header.
 ROLE_GRANTS = {
     "client": frozenset({("local_identity", "GET")}),
+    "reviewer": frozenset({("local_identity", "GET"), ("review_checkout", "POST")}),
     "monitor": frozenset({("local_identity", "GET"), ("cache_stats", "GET")}),
 }
 
