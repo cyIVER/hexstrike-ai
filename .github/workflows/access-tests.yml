@@ -1,0 +1,20 @@
+name: Local access tests
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  access-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/access-tests"
+          "$RUNNER_TEMP/access-tests/bin/pip" install --only-binary=:all: --require-hashes -r tests/requirements.lock
+      - name: Run access-control tests
+        run: '"$RUNNER_TEMP/access-tests/bin/python" -m unittest discover -s tests -p test_local_access.py -v'
