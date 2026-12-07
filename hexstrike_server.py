@@ -40,6 +40,7 @@ import venv
 import zipfile
 from pathlib import Path
 from flask import Flask, request, jsonify
+from private_storage import private_storage_root
 from local_access import install_local_access, loopback_address, run_local_listener
 import psutil
 import signal
@@ -5708,8 +5709,7 @@ class PythonEnvironmentManager:
     """Manage Python virtual environments and dependencies"""
 
     def __init__(self, base_dir: str = "/tmp/hexstrike_envs"):
-        self.base_dir = Path(base_dir)
-        self.base_dir.mkdir(exist_ok=True)
+        self.base_dir = private_storage_root(Path(base_dir))
 
     def create_venv(self, env_name: str) -> Path:
         """Create a new virtual environment"""
@@ -8931,8 +8931,7 @@ class FileOperationsManager:
     """Handle file operations with security and validation"""
 
     def __init__(self, base_dir: str = "/tmp/hexstrike_files"):
-        self.base_dir = Path(base_dir)
-        self.base_dir.mkdir(exist_ok=True)
+        self.base_dir = private_storage_root(Path(base_dir))
         self.max_file_size = 100 * 1024 * 1024  # 100MB
 
     def create_file(self, filename: str, content: str, binary: bool = False) -> Dict[str, Any]:
