@@ -20,7 +20,22 @@ def run_local_listener(app, host, port):
             use_debugger=False, use_reloader=False, load_dotenv=False)
 
 
+# The role is selected by the service operator, never by a request header.
+ROLE_GRANTS = {
+    "client": frozenset({("local_identity", "GET")}),
+    "monitor": frozenset({("local_identity", "GET"), ("cache_stats", "GET")}),
+}
+
+
 def install_local_access(app):
+    roles = {
+        client: os.environ.get(f"HEXSTRIKE_{client.upper()}_ROLE", "client")
+        for client in ("opencode", "artex")
+    }
+    for client, role in roles.items():
+        if role not in ROLE_GRANTS:
+            raise ValueError(f"Unknown local access role for {client}")
+
     tokens = {
         role: os.environ.get(f"HEXSTRIKE_{role.upper()}_TOKEN", "")
         for role in ("opencode", "artex")
@@ -39,10 +54,10 @@ def install_local_access(app):
     def authorize():
         scheme, _, token = request.headers.get("Authorization", "").partition(" ")
         if scheme.lower() == "bearer" and token and token.isascii():
-            for role, expected in tokens.items():
+            for client, expected in tokens.items():
                 if expected and hmac.compare_digest(token, expected):
-                    if request.endpoint == "local_identity" and request.method == "GET":
-                        g.local_client = role
+                    if (request.endpoint, request.method) in ROLE_GRANTS[roles[client]]:
+                        g.local_client = client
                         return None
                     return jsonify(error="forbidden"), 403
         return jsonify(error="unauthorized"), 401, {"WWW-Authenticate": "Bearer"}

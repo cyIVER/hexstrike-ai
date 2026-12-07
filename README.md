@@ -22,6 +22,24 @@
 
 </div>
 
+## Local access on the hardening branch
+
+Each client authenticates with its own random bearer secret, supplied to the
+server at startup as `HEXSTRIKE_OPENCODE_TOKEN` or `HEXSTRIKE_ARTEX_TOKEN`.
+Use separate random hexadecimal values of at least 32 characters. Restart to
+apply credential or role changes. An unset token disables that identity.
+
+| Operator-assigned role | Granted requests |
+| --- | --- |
+| `client` (default) | `GET /local/identity` |
+| `monitor` | `GET /local/identity` and `GET /api/cache/stats` |
+
+Assign roles independently with `HEXSTRIKE_OPENCODE_ROLE` and
+`HEXSTRIKE_ARTEX_ROLE`. Cache statistics cover activity across the service.
+Other routes return 403 for authenticated clients, including shell execution
+and file mutation. The tool handlers remain in the source. This branch is
+under review for local use and has no production job runner approval.
+
 ---
 
 <div align="center">
