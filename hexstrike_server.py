@@ -40,6 +40,7 @@ import venv
 import zipfile
 from pathlib import Path
 from flask import Flask, request, jsonify
+from local_access import install_local_access, loopback_address
 import psutil
 import signal
 import requests
@@ -96,7 +97,8 @@ app.config['JSON_SORT_KEYS'] = False
 
 # API Configuration
 API_PORT = int(os.environ.get('HEXSTRIKE_PORT', 8888))
-API_HOST = os.environ.get('HEXSTRIKE_HOST', '127.0.0.1')
+API_HOST = loopback_address(os.environ.get('HEXSTRIKE_HOST', '127.0.0.1'))
+install_local_access(app)
 
 # ============================================================================
 # MODERN VISUAL ENGINE (v2.0 ENHANCEMENT)
@@ -17286,4 +17288,4 @@ if __name__ == "__main__":
         if line.strip():
             logger.info(line)
 
-    app.run(host="0.0.0.0", port=API_PORT, debug=DEBUG_MODE)
+    app.run(host=API_HOST, port=API_PORT, debug=False, use_reloader=False)
