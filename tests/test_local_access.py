@@ -26,6 +26,31 @@ class LocalAccessTest(unittest.TestCase):
             self.assertEqual(client.post("/job", headers=headers).status_code, 403)
         self.assertEqual(calls, [])
 
+    def test_invalid_authorization_cannot_disclose_identity(self):
+        token = "a" * 32
+        app = Flask(__name__)
+        with patch.dict(os.environ, {"HEXSTRIKE_OPENCODE_TOKEN": token}, clear=True):
+            install_local_access(app)
+        client = app.test_client()
+        for value in ("Bearer", "Bearer ", "Basic " + token, "Bearer " + "b" * 32):
+            with self.subTest(value=value):
+                response = client.get("/local/identity", headers={"Authorization": value})
+                self.assertEqual(response.status_code, 401)
+                self.assertEqual(response.headers["WWW-Authenticate"], "Bearer")
+                self.assertEqual(response.json, {"error": "unauthorized"})
+
+    def test_identity_is_get_only(self):
+        token = "a" * 32
+        app = Flask(__name__)
+        with patch.dict(os.environ, {"HEXSTRIKE_OPENCODE_TOKEN": token}, clear=True):
+            install_local_access(app)
+        client = app.test_client()
+        for method in ("HEAD", "OPTIONS", "POST"):
+            with self.subTest(method=method):
+                response = client.open("/local/identity", method=method,
+                                       headers={"Authorization": "Bearer " + token})
+                self.assertEqual(response.status_code, 403)
+
     def test_absent_credentials(self):
         app = Flask(__name__)
         with patch.dict(os.environ, {}, clear=True):
