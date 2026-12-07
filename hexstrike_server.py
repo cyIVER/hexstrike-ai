@@ -40,7 +40,7 @@ import venv
 import zipfile
 from pathlib import Path
 from flask import Flask, request, jsonify
-from local_access import install_local_access, loopback_address
+from local_access import install_local_access, loopback_address, run_local_listener
 import psutil
 import signal
 import requests
@@ -17260,7 +17260,7 @@ if __name__ == "__main__":
     print(BANNER)
 
     parser = argparse.ArgumentParser(description="Run the HexStrike AI API Server")
-    parser.add_argument("--debug", action="store_true", help="Enable debug mode")
+    parser.add_argument("--debug", action="store_true", help="Enable debug logging")
     parser.add_argument("--port", type=int, default=API_PORT, help=f"Port for the API server (default: {API_PORT})")
     args = parser.parse_args()
 
@@ -17288,4 +17288,4 @@ if __name__ == "__main__":
         if line.strip():
             logger.info(line)
 
-    app.run(host=API_HOST, port=API_PORT, debug=False, use_reloader=False)
+    run_local_listener(app, API_HOST, API_PORT)

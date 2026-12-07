@@ -14,6 +14,12 @@ def loopback_address(value):
     return str(address)
 
 
+def run_local_listener(app, host, port):
+    """Keep the development debugger and reloader disabled, even in debug environments."""
+    app.run(host=loopback_address(host), port=port, debug=False,
+            use_debugger=False, use_reloader=False, load_dotenv=False)
+
+
 def install_local_access(app):
     tokens = {
         role: os.environ.get(f"HEXSTRIKE_{role.upper()}_TOKEN", "")

@@ -3,7 +3,8 @@ import unittest
 from unittest.mock import patch
 
 from flask import Flask
-from local_access import install_local_access, loopback_address
+from local_access import install_local_access, loopback_address, run_local_listener
+from werkzeug.serving import BaseWSGIServer
 
 
 class LocalAccessTest(unittest.TestCase):
@@ -61,6 +62,35 @@ class LocalAccessTest(unittest.TestCase):
         with patch.dict(os.environ, {"HEXSTRIKE_OPENCODE_TOKEN":"a"*32, "HEXSTRIKE_ARTEX_TOKEN":"a"*32}):
             with self.assertRaises(ValueError):
                 install_local_access(Flask(__name__))
+
+    def test_kernel_bind_and_debugger_under_debug_environment(self):
+        app = Flask(__name__)
+        observed = []
+
+        def inspect_listener(server):
+            self.addCleanup(server.server_close)
+            observed.append((server.socket.getsockname(), server.app))
+
+        with patch.dict(os.environ, {"FLASK_DEBUG": "1"}, clear=True), \
+             patch.object(BaseWSGIServer, "serve_forever", inspect_listener), \
+             patch("werkzeug._reloader.run_with_reloader") as reloader:
+            run_local_listener(app, "127.0.0.1", 0)
+
+        self.assertEqual(len(observed), 1)
+        (address, port), wsgi_app = observed[0]
+        self.assertEqual(address, "127.0.0.1")
+        self.assertGreater(port, 0)
+        self.assertIs(wsgi_app, app)
+        self.assertFalse(app.debug)
+        reloader.assert_not_called()
+
+    def test_wildcard_rejected_before_flask_startup(self):
+        app = Flask(__name__)
+        with patch.object(app, "run") as run:
+            for address in ("0.0.0.0", "::"):
+                with self.subTest(address=address), self.assertRaises(ValueError):
+                    run_local_listener(app, address, 0)
+            run.assert_not_called()
 
     def test_loopback(self):
         for address in ("127.0.0.1", "::1"):
